@@ -1,0 +1,14 @@
+python-dotenv
+python-gitlab
+crewai
+gunicorn
+flask
+langchain-google-genai
+GitPython
+psycopg2-binary
+Werkzeug
+Flask-Mail
+PyGithub
+patch
+requests-toolbelt
+

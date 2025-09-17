@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - AI Build Forecaster</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='ai_pre_ico.ico') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://rsms.me/">
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+    <style>
+        :root { font-family: 'Inter', sans-serif; }
+        @supports (font-variation-settings: normal) {
+            :root { font-family: 'Inter var', sans-serif; }
+        }
+        /* Style for the background image on the left panel */
+        .bg-ai-art {
+            background-image: url('https://images.unsplash.com/photo-1677756119517-756a188d2d94?q=80&w=2572&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 h-screen">
+
+    <div class="flex h-full">
+        <div class="hidden lg:flex lg:w-1/2 bg-ai-art items-center justify-center p-12">
+            <div class="text-center">
+                <img src="{{ url_for('static', filename='images/intell_logo_1.png') }}" alt="Intell Logo" class="h-24 mx-auto mb-4">
+                <h1 class="text-4xl font-bold tracking-tight text-white">AI Build Forecaster</h1>
+            </div>
+        </div>
+
+        <div class="w-full lg:w-1/2 flex items-center justify-center p-8">
+            <div class="w-full max-w-md p-8 space-y-6 bg-slate-800 rounded-xl shadow-lg">
+                
+                <div class="flex border-b border-slate-700">
+                    <button id="user-tab-btn" onclick="showTab('user')" class="flex-1 py-2 font-semibold border-b-2 text-sky-400 border-sky-400 transition-colors">User Login</button>
+                    <button id="admin-tab-btn" onclick="showTab('admin')" class="flex-1 py-2 font-semibold border-b-2 text-slate-400 border-transparent transition-colors">Admin Login</button>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                  {% if messages %}
+                    {% for category, message in messages %}
+                      <div class="p-4 rounded-md {{ 'bg-green-500/20 text-green-300' if category == 'success' else 'bg-red-500/20 text-red-300' }}">
+                        {{ message }}
+                      </div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                <form id="user-login-form" method="POST" action="{{ url_for('login') }}" class="space-y-4">
+                    <input type="hidden" name="role" value="user">
+                    <div>
+                        <label for="user-username" class="text-sm font-medium text-slate-300">Username</label>
+                        <input id="user-username" name="username" type="text" required class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label for="user-password" class="text-sm font-medium text-slate-300">Password</label>
+                        <input id="user-password" name="password" type="password" required class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <button type="submit" class="w-full bg-slate-600 hover:bg-slate-500 text-white font-semibold py-2 rounded-lg">Log In as User</button>
+                    <div class="text-center text-sm text-slate-400">
+                        Need an account? <a href="{{ url_for('user_register') }}" class="font-medium text-sky-400 hover:text-sky-300">Sign up</a>
+                    </div>
+                </form>
+
+                <form id="admin-login-form" method="POST" action="{{ url_for('login') }}" class="hidden space-y-4">
+                    <input type="hidden" name="role" value="admin">
+                    <div>
+                        <label for="admin-username" class="text-sm font-medium text-slate-300">Admin Username</label>
+                        <input id="admin-username" name="username" type="text" required class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label for="admin-password" class="text-sm font-medium text-slate-300">Password</label>
+                        <input id="admin-password" name="password" type="password" required class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <button type="submit" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-semibold py-2 rounded-lg">Log In as Admin</button>
+                     <div class="text-center text-sm text-slate-400">
+                        Need an admin account? <a href="{{ url_for('admin_register') }}" class="font-medium text-sky-400 hover:text-sky-300">Request one</a>
+                    </div>
+                </form>
+                
+                <div class="text-center text-sm">
+                    <a href="{{ url_for('forgot_password') }}" class="font-medium text-slate-400 hover:text-sky-300">Forgot password?</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            const userForm = document.getElementById('user-login-form');
+            const adminForm = document.getElementById('admin-login-form');
+            const userTabBtn = document.getElementById('user-tab-btn');
+            const adminTabBtn = document.getElementById('admin-tab-btn');
+
+            const isUser = tabName === 'user';
+
+            // Toggle form visibility
+            userForm.classList.toggle('hidden', !isUser);
+            adminForm.classList.toggle('hidden', isUser);
+
+            // Update tab button styles
+            userTabBtn.classList.toggle('text-sky-400', isUser);
+            userTabBtn.classList.toggle('border-sky-400', isUser);
+            userTabBtn.classList.toggle('text-slate-400', !isUser);
+            userTabBtn.classList.toggle('border-transparent', !isUser);
+
+            adminTabBtn.classList.toggle('text-sky-400', !isUser);
+            adminTabBtn.classList.toggle('border-sky-400', !isUser);
+            adminTabBtn.classList.toggle('text-slate-400', isUser);
+            adminTabBtn.classList.toggle('border-transparent', isUser);
+        }
+
+        // On load: auto-switch to tab based on `role` query parameter
+        document.addEventListener('DOMContentLoaded', () => {
+            const role = new URLSearchParams(window.location.search).get('role');
+            showTab(role === 'admin' ? 'admin' : 'user');
+        });
+    </script>
+</body>
+</html>

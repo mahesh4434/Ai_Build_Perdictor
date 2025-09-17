@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Settings</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='ai_pre_ico.ico') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+    <style>
+        :root { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; height: 8px;}
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-300 font-sans min-h-screen flex flex-col">
+
+    <header class="p-4 sm:p-6 lg:p-8 flex-shrink-0 border-b border-slate-700">
+        <div class="flex justify-between items-center">
+            <div class="flex items-center">
+                <img src="{{ url_for('static', filename='images/intell_logo_1.png') }}" alt="Intell Logo" class="h-10 mr-4">
+                <h1 class="text-3xl font-bold tracking-tight text-white">Application Settings</h1>
+            </div>
+            <div class="flex items-center space-x-6">
+                <a href="{{ url_for('admin_dashboard') }}" class="text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white px-4 py-2 rounded-lg transition-colors">
+                    &larr; Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow overflow-auto">
+        <div class="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto">
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  {% if category == 'success' %}
+                    <div class="p-4 mb-6 rounded-md bg-green-500/20 text-green-300">{{ message }}</div>
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <div class="mb-4 border-b border-slate-700">
+                <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+                    <button onclick="showSettingsTab('general')" class="tab-button text-sky-400 border-sky-400 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">General</button>
+                    <button onclick="showSettingsTab('gitlab')" class="tab-button text-slate-400 hover:text-white border-transparent whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">GitLab</button>
+                    <button onclick="showSettingsTab('github')" class="tab-button text-slate-400 hover:text-white border-transparent whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">GitHub</button>
+                    <button onclick="showSettingsTab('bitbucket')" class="tab-button text-slate-400 hover:text-white border-transparent whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Bitbucket</button>
+                </nav>
+            </div>
+
+            <form method="POST" action="{{ url_for('admin_settings') }}">
+                <!-- General Settings -->
+                <div id="general-settings" class="settings-tab bg-slate-800 rounded-lg p-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label for="auto-fix-password" class="text-sm font-medium text-slate-400">Auto-Fix Approval Password</label>
+                            <div class="relative">
+                                <input type="password" id="auto-fix-password" name="AUTO_FIX_PASSWORD" value="{{ settings.get('AUTO_FIX_PASSWORD', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white pr-10">
+                                <button type="button" onclick="togglePassword('auto-fix-password')" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-white">❗</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GitLab Settings -->
+                <div id="gitlab-settings" class="settings-tab hidden bg-slate-800 rounded-lg p-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label for="gitlab-url" class="text-sm font-medium text-slate-400">GitLab URL (from Webhook)</label>
+                            <input type="text" id="gitlab-url" name="GITLAB_REPO_URL" value="{{ settings.get('GITLAB_REPO_URL', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                        </div>
+                        <div>
+                            <label for="gitlab-actual-url" class="text-sm font-medium text-slate-400">Actual Git URL (for Clone/Push)</label>
+                            <input type="text" id="gitlab-actual-url" name="GITLAB_ACTUAL_REPO_URL" value="{{ settings.get('GITLAB_ACTUAL_REPO_URL', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                            <p class="text-xs text-slate-500 mt-1">If your webhook URL redirects, enter the final, correct Git URL here.</p>
+                        </div>
+                        <div>
+                            <label for="gitlab-project-id" class="text-sm font-medium text-slate-400">GitLab Project ID</label>
+                            <input type="text" id="gitlab-project-id" name="GITLAB_PROJECT_ID" value="{{ settings.get('GITLAB_PROJECT_ID', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                        </div>
+                        <div>
+                            <label for="gitlab-username" class="text-sm font-medium text-slate-400">GitLab Username</label>
+                            <input type="text" id="gitlab-username" name="GITLAB_USERNAME" value="{{ settings.get('GITLAB_USERNAME', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                        </div>
+                        <div>
+                            <label for="gitlab-token" class="text-sm font-medium text-slate-400">GitLab Access Token</label>
+                            <div class="relative">
+                                <input type="password" id="gitlab-token" name="GITLAB_TOKEN" value="{{ settings.get('GITLAB_TOKEN', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white pr-10">
+                                <button type="button" onclick="togglePassword('gitlab-token')" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-white">❗</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GitHub Settings -->
+                <div id="github-settings" class="settings-tab hidden bg-slate-800 rounded-lg p-6">
+                     <div class="space-y-4">
+                        <div>
+                            <label for="github-owner" class="text-sm font-medium text-slate-400">GitHub Repo Owner</label>
+                            <input type="text" id="github-owner" name="GITHUB_REPO_OWNER" value="{{ settings.get('GITHUB_REPO_OWNER', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                        </div>
+                         <div>
+                            <label for="github-repo" class="text-sm font-medium text-slate-400">GitHub Repo Name</label>
+                            <input type="text" id="github-repo" name="GITHUB_REPO_NAME" value="{{ settings.get('GITHUB_REPO_NAME', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                        </div>
+                        <div>
+                            <label for="github-repo-url" class="text-sm font-medium text-slate-400">GitHub Repo URL</label>
+                            <input type="text" id="github-repo-url" name="GITHUB_REPO_URL" value="{{ settings.get('GITHUB_REPO_URL', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                        </div>
+                        <div>
+                            <label for="github-token" class="text-sm font-medium text-slate-400">GitHub Token</label>
+                            <div class="relative">
+                                <input type="password" id="github-token" name="GITHUB_TOKEN" value="{{ settings.get('GITHUB_TOKEN', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white pr-10">
+                                <button type="button" onclick="togglePassword('github-token')" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-white">❗</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bitbucket Settings -->
+                <div id="bitbucket-settings" class="settings-tab hidden bg-slate-800 rounded-lg p-6">
+                     <div class="space-y-4">
+                        <div>
+                            <label for="bitbucket-workspace" class="text-sm font-medium text-slate-400">Bitbucket Workspace ID</label>
+                            <input type="text" id="bitbucket-workspace" name="BITBUCKET_WORKSPACE" value="{{ settings.get('BITBUCKET_WORKSPACE', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                        </div>
+                         <div>
+                            <label for="bitbucket-repo-slug" class="text-sm font-medium text-slate-400">Bitbucket Repo Slug</label>
+                            <input type="text" id="bitbucket-repo-slug" name="BITBUCKET_REPO_SLUG" value="{{ settings.get('BITBUCKET_REPO_SLUG', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                        </div>
+                        <div>
+                            <label for="bitbucket-repo-url" class="text-sm font-medium text-slate-400">Bitbucket Repo URL</label>
+                            <input type="text" id="bitbucket-repo-url" name="BITBUCKET_REPO_URL" value="{{ settings.get('BITBUCKET_REPO_URL', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                        </div>
+                        <div>
+                            <label for="bitbucket-bot-email" class="text-sm font-medium text-slate-400">Bitbucket Bot Email Address</label>
+                            <input type="email" id="bitbucket-bot-email" name="BITBUCKET_BOT_EMAIL" value="{{ settings.get('BITBUCKET_BOT_EMAIL', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                        </div>
+                        <div>
+                            <label for="bitbucket-access-token" class="text-sm font-medium text-slate-400">Bitbucket Access Token</label>
+                            <div class="relative">
+                                <input type="password" id="bitbucket-access-token" name="BITBUCKET_ACCESS_TOKEN" value="{{ settings.get('BITBUCKET_ACCESS_TOKEN', '') }}" class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white pr-10">
+                                <button type="button" onclick="togglePassword('bitbucket-access-token')" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-white">❗</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8 border-t border-slate-700 pt-6">
+                    <button type="submit" class="bg-sky-600 hover:bg-sky-500 text-white font-semibold px-6 py-2 rounded-lg transition">Save All Settings</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Show the 'general' tab by default when the page loads
+            showSettingsTab('general');
+        });
+
+        function showSettingsTab(tabId) {
+            document.querySelectorAll('.settings-tab').forEach(tab => tab.classList.add('hidden'));
+            document.getElementById(tabId + '-settings').classList.remove('hidden');
+
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('text-sky-400', 'border-sky-400');
+                btn.classList.add('text-slate-400', 'border-transparent');
+            });
+            event.currentTarget.classList.add('text-sky-400', 'border-sky-400');
+            event.currentTarget.classList.remove('text-slate-400', 'border-transparent');
+        }
+
+        // Password toggle function
+        function togglePassword(id) {
+            const input = document.getElementById(id);
+            input.type = input.type === "password" ? "text" : "password";
+        }
+    </script>
+
+</body>
+</html>

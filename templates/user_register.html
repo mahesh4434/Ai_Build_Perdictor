@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>User Registration</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='ai_pre_ico.ico') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://rsms.me/">
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+    <style>
+        :root { font-family: 'Inter', sans-serif; }
+        @supports (font-variation-settings: normal) {
+            :root { font-family: 'Inter var', sans-serif; }
+        }
+        .bg-ai-art {
+            background-image: url('https://images.unsplash.com/photo-1677756119517-756a188d2d94?q=80&w=2572&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 h-screen">
+
+    <div class="flex h-full">
+        <!-- Left Pane: Branding -->
+        <div class="hidden lg:flex lg:w-1/2 bg-ai-art items-center justify-center p-12">
+            <div class="text-center">
+                <img src="{{ url_for('static', filename='images/intell_logo_1.png') }}" alt="Intell Logo" class="h-24 mx-auto mb-4">
+                <h1 class="text-4xl font-bold tracking-tight text-white">AI Build Forecaster</h1>
+            </div>
+        </div>
+
+        <!-- Right Pane: Registration Form -->
+        <div class="w-full lg:w-1/2 flex items-center justify-center p-8">
+            <div class="w-full max-w-md p-8 space-y-6 bg-slate-800 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-bold text-center text-white">Create a New User Account</h2>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                  {% if messages %}
+                    {% for category, message in messages %}
+                      <div class="p-4 rounded-md {{ 'bg-red-500/20 text-red-300' }}">
+                        {{ message }}
+                      </div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('user_register') }}" class="space-y-4">
+                    <div>
+                        <label for="username" class="text-sm font-medium text-slate-300">Username</label>
+                        <input id="username" name="username" type="text" required class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label for="email" class="text-sm font-medium text-slate-300">Email Address</label>
+                        <input id="email" name="email" type="email" required class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label for="password" class="text-sm font-medium text-slate-300">Password</label>
+                        <input id="password" name="password" type="password" required class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <button type="submit" class="w-full bg-slate-600 hover:bg-slate-500 text-white font-semibold py-2 rounded-lg transition">Create Account</button>
+                    <div class="text-center text-sm text-slate-400">
+                        Already have an account? <a href="{{ url_for('login') }}" class="font-medium text-sky-400 hover:text-sky-300">Log in</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>User Login</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='ai_pre_ico.ico') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+    <style>:root { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-slate-900 h-screen flex items-center justify-center">
+    <div class="w-full max-w-md p-8 space-y-6 bg-slate-800 rounded-xl shadow-lg">
+        <h2 class="text-2xl font-bold text-center text-white">User Login</h2>
+        <form method="POST" action="{{ url_for('user_login') }}">
+             <div>
+                <label for="username" class="text-sm font-medium text-slate-300">Username</label>
+                <input id="username" name="username" type="text" required class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 text-white">
+            </div>
+            <div>
+                <label for="password" class="text-sm font-medium text-slate-300">Password</label>
+                <input id="password" name="password" type="password" required class="w-full mt-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 text-white">
+            </div>
+            <button type="submit" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2 rounded-lg transition">Log In</button>
+        </form>
+    </div>
+</body>
+</html>

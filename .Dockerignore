@@ -1,0 +1,19 @@
+# Ignore the Python virtual environment
+venv/
+
+# Ignore Python cache files
+__pycache__/
+*.pyc
+
+# Ignore Git and Docker specific files
+.git/
+.gitignore
+.dockerignore
+Dockerfile
+
+# Ignore documentation and local database
+README.md
+predictions.db-journal
+
+# CRITICAL: Ignore the environment file containing secrets
+# .env

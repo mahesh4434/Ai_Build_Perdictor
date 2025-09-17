@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <title>AI Build Forecaster - Admin</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='ai_pre_ico.ico') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <style>
+        :root { font-family: 'Inter', sans-serif; }
+        @supports (font-variation-settings: normal) { :root { font-family: 'Inter var', sans-serif; } }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeInUp { opacity: 0; animation: fadeInUp 0.5s ease-out forwards; }
+        .recommendation-label {
+            font-weight: 600;
+            color: #cbd5e1; /* slate-300 */
+            display: block;
+            margin-bottom: 0.25rem; /* mb-1 */
+        }
+    </style>
+</head>
+
+<body class="bg-slate-900 text-slate-300 font-sans h-screen flex flex-col">
+
+    <div id="passwordModal" class="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center hidden">
+        <div class="bg-gray-800 text-white p-6 rounded-lg w-full max-w-sm shadow-lg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <h2 id="modalTitle" class="text-lg font-bold mb-4">Enter Approval Password</h2>
+            <input type="password" id="modalPassword" placeholder="Password" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-sky-500" autocomplete="current-password" />
+            <div class="flex justify-end space-x-3 mt-4">
+                <button type="button" onclick="closeModal()" class="text-gray-300 hover:text-white">Cancel</button>
+                <button type="button" onclick="submitPassword()" class="bg-sky-600 hover:bg-sky-500 px-4 py-2 rounded text-sm font-semibold">Submit</button>
+            </div>
+            <input type="hidden" id="modalCommitId" />
+            <input type="hidden" id="modalBranchName" />
+        </div>
+    </div>
+
+    <header class="p-4 sm:p-6 lg:p-8 flex-shrink-0 border-b border-slate-700">
+        <div class="flex justify-between items-center">
+            <div class="flex items-center">
+                <img src="{{ url_for('static', filename='images/intell_logo_1.png') }}" alt="Intell Logo" class="h-10 mr-4" />
+                <h1 class="text-3xl font-bold tracking-tight text-white">AI Build Forecaster</h1>
+            </div>
+            <div class="flex items-center space-x-6">
+                <a href="{{ url_for('admin_dashboard') }}" class="text-sm font-semibold text-white border-b-2 border-sky-500 pb-1">Dashboard</a>
+                <a href="{{ url_for('admin_users') }}" class="text-sm font-semibold text-slate-400 hover:text-white pb-1 transition">User Management</a>
+                <a href="{{ url_for('admin_approvals') }}" class="text-sm font-semibold text-slate-400 hover:text-white pb-1 transition">Pending Approvals</a>
+                <a href="{{ url_for('admin_settings') }}" class="text-sm font-semibold text-slate-400 hover:text-white pb-1 transition">Settings</a>
+                <a href="{{ url_for('logout') }}" class="text-sm font-semibold text-slate-400 hover:text-white pb-1 transition">Logout</a>
+                <button onclick="clearEntries()" class="text-sm font-semibold text-slate-400 hover:text-red-500 transition-colors" title="Clear all predictions">
+                Clear All
+            </button>
+            </div>
+        </div>
+    </header>
+    
+    <main class="flex-grow overflow-auto">
+        <div class="p-4 sm:p-6 lg:p-8">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="p-4 mb-6 rounded-md {{ 'bg-green-500/20 text-green-300' if category == 'success' else 'bg-sky-500/20 text-sky-300' }}">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+                {% endwith %}
+            <table class="min-w-full table-auto">
+                <thead>
+                    <tr class="border-b border-slate-700">
+                        <th class="sticky left-0 bg-slate-900 p-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider w-32">Date & Time</th>
+                        <th class="p-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider w-48">Branch</th>
+                        <th class="p-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider w-32">Commit</th>
+                        <th class="p-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider w-[300px]">Description</th>
+                        <th class="p-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider w-28">Prediction</th>
+                        <th class="p-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider w-[350px]">Analysis & Recommendation</th>
+                        <th class="p-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider w-32">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800">
+                    {% for entry in entries %}
+                    <tr class="table-row group transition-colors animate-fadeInUp">
+                        <td class="sticky left-0 bg-slate-900 group-hover:bg-slate-800/50 p-4 text-xs text-slate-400 whitespace-nowrap">{{ entry.timestamp.split('T')[0] }}<br />{{ entry.timestamp.split('T')[1].split('.')[0] }}</td>
+                        <td class="branch-name p-4 text-sm text-sky-400 font-medium whitespace-nowrap group-hover:bg-slate-800/50">{{ entry.branch }}</td>
+                        <td class="p-4 text-sm text-slate-200 font-mono font-medium whitespace-nowrap group-hover:bg-slate-800/50">{{ entry.commit_id }}</td>
+                        <td class="p-4 text-sm text-slate-300 max-w-sm break-words group-hover:bg-slate-800/50">
+                            {% if entry.description.startswith('fix(ai):') %}
+                            <span class="inline-flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 text-sky-400" viewBox="0 0 20 20" fill="currentColor"><path d="M13 7a1 1 0 10-2 0v1h-1a1 1 0 100 2h1v1a1 1 0 102 0v-1h1a1 1 0 100-2h-1V7z" /><path fill-rule="evenodd" d="M7 2a1 1 0 011 1v1h1a1 1 0 110 2H8v1a1 1 0 11-2 0V6H5a1 1 0 110-2h1V3a1 1 0 011-1zm0 5a1 1 0 011 1v1h1a1 1 0 110 2H8v1a1 1 0 11-2 0v-1H5a1 1 0 110-2h1V8a1 1 0 011-1z" clip-rule="evenodd" /></svg>
+                                {{ entry.description }}
+                            </span>
+                            {% else %}
+                            {{ entry.description }}
+                            {% endif %}
+                        </td>
+                        <td class="p-4 group-hover:bg-slate-800/50">
+                            {% if entry.prediction == 'SUCCESS' %} <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-500/10 text-green-400">SUCCESS</span>
+                            {% elif entry.prediction == 'FAILURE' %} <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-red-500/10 text-red-400">FAILURE</span>
+                            {% elif entry.prediction == 'ANALYZING...' %} <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-sky-500/10 text-sky-400"><svg class="animate-spin -ml-1 mr-2 h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>ANALYZING...</span>
+                            {% else %} <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-yellow-500/10 text-yellow-400">UNKNOWN</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 text-sm text-slate-400 leading-snug max-w-md whitespace-normal align-top group-hover:bg-slate-800/50">
+                            {% if entry.recommendation %}
+                                {% set recommendation_html = entry.recommendation
+                                    | replace('Reason:', '<span class="recommendation-label">Reason:</span>')
+                                    | replace('Remediation:', '<span class="recommendation-label">Remediation:</span>')
+                                %}
+                                {{ recommendation_html | safe }}
+                            {% else %}
+                                <span class="italic text-slate-500">No recommendation available.</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 group-hover:bg-slate-800/50">
+                            {% if entry.prediction == 'FAILURE' and entry.approved == 0 %}
+                                <button type="button" class="bg-sky-600 hover:bg-sky-500 text-white px-4 py-2 rounded-lg font-semibold text-sm shadow-sm hover:shadow-md transition-all" onclick="approveFix('{{ entry.commit_id }}')">Approve Fix</button>
+                            {% elif entry.prediction == 'FAILURE' and entry.approved == 1 %}
+                                <span class="inline-flex items-center text-sm font-semibold text-amber-400">Awaiting Fix...</span>
+                             {% elif entry.prediction == 'FAILURE' and entry.approved == 2 %}
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-400">FIXED</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const rows = document.querySelectorAll('.table-row');
+            rows.forEach((row, index) => {
+                setTimeout(() => {
+                    row.classList.add('animate-fadeInUp');
+                }, index * 75);
+            });
+        });
+
+        function approveFix(commitId) {
+            const row = event.target.closest('tr');
+            const sourceInput = tableRow.querySelector('.source-name');
+            const source = sourceInput ? sourceInput.value : 'gitlab';
+            const branch = row.querySelector('.branch-name')?.textContent.trim();
+            if (!branch) { alert('Branch name not found.'); return; }
+            document.getElementById('modalCommitId').value = commitId;
+            document.getElementById('modalBranchName').value = branch;
+            document.getElementById('passwordModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modalPassword').value = '';
+            document.getElementById('passwordModal').classList.add('hidden');
+        }
+
+        function submitPassword() {
+            const pw = document.getElementById('modalPassword').value;
+            const commitId = document.getElementById('modalCommitId').value;
+            const branch = document.getElementById('modalBranchName').value;
+            if (!pw) { alert('Password is required.'); return; }
+            closeModal();
+            fetch('/approve-fix', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: pw, commit_id: commitId }),
+            })
+            .then((res) => res.json())
+            .then((data) => {
+                if (data.status === 'Approved') {
+                    fetch('/auto-fix', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ password: pw, commit_id: commitId, branch_name: branch, source: source }),
+                    })
+                    .then((r) => r.json())
+                    .then((final) => alert('Auto-fix status: ' + final.status))
+                    .finally(() => location.reload());
+                } else {
+                    alert(data.status);
+                    location.reload();
+                }
+            })
+            .catch((err) => {
+                alert('Error approving fix.');
+                console.error(err);
+                location.reload();
+            });
+        }
+        function clearEntries() {
+        if (confirm("Are you sure you want to delete all prediction entries? This action cannot be undone.")) {
+            fetch("{{ url_for('clear_old') }}", { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    alert(data.status);
+                    location.reload();
+                });
+        }
+    }
+    </script>
+</body>
+</html>
